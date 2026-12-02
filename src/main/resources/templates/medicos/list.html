@@ -10,6 +10,16 @@
     <div th:replace="~{fragments/components :: page-header('Médicos', @{/medicos/form}, 'Novo médico')}"></div>
     <div th:if="${mensagem}" class="alert alert-success" th:text="${mensagem}"></div>
     <div th:if="${erro}" class="alert alert-danger" th:text="${erro}"></div>
+    <form class="row g-2 mb-3" method="get" th:action="@{/medicos/list}">
+        <div class="col-sm-8 col-md-6">
+            <input class="form-control" type="search" name="q" th:value="${q}"
+                   placeholder="Pesquisar por nome, CRM ou especialidade">
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-primary" type="submit">Pesquisar</button>
+            <a class="btn btn-outline-secondary" th:href="@{/medicos/list}">Limpar</a>
+        </div>
+    </form>
 
     <div class="table-responsive">
         <table class="table table-striped table-hover align-middle">
@@ -19,15 +29,6 @@
                 <th>CRM</th>
                 <th>Nome</th>
                 <th>Especialidade</th>
-                <th>Usuário</th>
-                <th class="text-end">Ações</th>
-            </tr>
-            <thead class="table-light">
-            <tr>
-                <th>ID</th>
-                <th>CRM</th>
-                <th>Nome</th>
-                <th>Usuário</th>
                 <th class="text-end">Ações</th>
             </tr>
             </thead>
@@ -38,6 +39,9 @@
                 <td th:text="${m.nome}"></td>
                 <td th:text="${m.especialidade}"></td>
                 <td th:replace="~{fragments/components :: row-actions(@{/medicos/edit/{id}(id=${m.id})}, @{/medicos/remove/{id}(id=${m.id})})}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(medicos)}">
+                <td colspan="5" class="text-center text-muted">Nenhum médico encontrado.</td>
             </tr>
             </tbody>
         </table>

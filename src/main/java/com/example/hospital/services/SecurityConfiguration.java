@@ -27,13 +27,12 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/agendamentos/valor/**").hasAnyRole("ADMIN", "SECRETARIA", "MEDICO")
                         .requestMatchers(HttpMethod.POST, "/agendamentos/confirmar/**").hasAnyRole("ADMIN", "SECRETARIA")
                         .requestMatchers(HttpMethod.POST, "/agendamentos/cancelar/**").hasAnyRole("ADMIN", "SECRETARIA", "PACIENTE", "MEDICO")
-                        .requestMatchers("/pacientes/**").hasAnyRole("ADMIN", "SECRETARIA","MEDICO")
                         .requestMatchers(HttpMethod.POST, "/consultas/*/observacao").hasRole("MEDICO")
-                        .requestMatchers("/consultas/form", "/consultas/save").hasAnyRole("ADMIN", "SECRETARIA","MEDICO")
-                        .requestMatchers("/pacientes/**").hasAnyRole("ADMIN", "SECRETARIA","MEDICO")
+                        .requestMatchers("/pacientes/list").hasAnyRole("ADMIN", "SECRETARIA", "MEDICO")
+                        .requestMatchers("/pacientes/**", "/medicos/**").hasAnyRole("ADMIN", "SECRETARIA")
                         .requestMatchers("/consultas/list").hasAnyRole("ADMIN", "SECRETARIA", "PACIENTE","MEDICO")
                         .requestMatchers(HttpMethod.POST, "/usuario/cadastro").permitAll()
-                        .requestMatchers("/usuario/dados").hasRole("ADMIN")
+                        .requestMatchers("/usuario/dados", "/usuario/lista").hasRole("ADMIN")
                         .requestMatchers("/usuario/perfis", "/usuario/*/perfil", "/usuario/medicos-pendentes",
                                 "/usuario/medicos-pendentes/**").hasRole("ADMIN")
                         .anyRequest().authenticated() // demais requisições exigem usuário autenticado

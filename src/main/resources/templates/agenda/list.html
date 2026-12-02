@@ -14,40 +14,94 @@
         <a sec:authorize="hasAnyRole('ADMIN','SECRETARIA','MEDICO')"
            th:href="@{/agenda/form}" class="btn btn-success">Disponibilizar horário</a>
     </div>
+    <form class="row g-2 mb-3 align-items-end" method="get" th:action="@{/agenda/list}">
+        <div class="col-sm-6 col-lg-3">
+            <label for="medicoId" class="form-label">Médico</label>
+            <select id="medicoId" name="medicoId" class="form-select">
+                <option value="">Todos</option>
+                <option th:each="medico : ${medicosFiltro}" th:value="${medico.id}"
+                        th:text="${medico.nome}" th:selected="${medicoIdFiltro == medico.id}"></option>
+            </select>
+        </div>
+        <div class="col-sm-6 col-lg-2">
+            <label for="dataInicio" class="form-label">De</label>
+            <input id="dataInicio" class="form-control" type="date" name="dataInicio" th:value="${dataInicio}">
+        </div>
+        <div class="col-sm-6 col-lg-2">
+            <label for="dataFim" class="form-label">Até</label>
+            <input id="dataFim" class="form-control" type="date" name="dataFim" th:value="${dataFim}">
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <label for="q" class="form-label">Médico ou especialidade</label>
+            <input id="q" class="form-control" type="search" name="q" th:value="${q}"
+                   placeholder="Nome ou especialidade">
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-primary" type="submit">Filtrar</button>
+            <a class="btn btn-outline-secondary" th:href="@{/agenda/list}">Limpar</a>
+        </div>
+    </form>
     <div th:if="${#lists.isEmpty(horarios)}" class="alert alert-info">
-        No momento não há horários disponíveis.
+        Nenhum horário disponível foi encontrado com esses filtros.
     </div>
-    <div class="table-responsive" th:unless="${#lists.isEmpty(horarios)}">
-        <table class="table table-striped table-hover align-middle">
-            <thead class="table-light">
-            <tr>
-                <th>Médico</th>
-                <th>Data</th>
-                <th>Horário</th>
-                <th sec:authorize="hasAnyRole('ADMIN','SECRETARIA','PACIENTE')">Agendar</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="horario : ${horarios}">
-                <td th:text="${horario.medico.nome}"></td>
-                <td th:text="${#temporals.format(horario.dataHora, 'dd/MM/yyyy')}"></td>
-                <td th:text="${#temporals.format(horario.dataHora, 'HH:mm')}"></td>
-                <td sec:authorize="hasAnyRole('ADMIN','SECRETARIA','PACIENTE')">
-                    <form th:action="@{/agendamentos/agendar/{id}(id=${horario.id})}" method="post"
-                          class="d-flex flex-wrap gap-2">
+    <div class="row g-3" th:unless="${#lists.isEmpty(horarios)}">
+        <div class="col-12" th:each="grupo : ${gruposHorarios}">
+            <section class="card shadow-sm">
+                <div class="card-body">
+                    <h3 class="h6 card-title mb-3">
+                        <span th:text="${grupo.medico.nome}"></span>
+                        <span class="text-muted fw-normal"> · </span>
+                        <span th:text="${#temporals.format(grupo.data, 'EEE, dd/MM/yyyy')}"></span>
+                    </h3>
+                    <form sec:authorize="hasAnyRole('ADMIN','SECRETARIA','PACIENTE')"
+                          th:action="@{/agendamentos/agendar/{id}(id=${grupo.horarios[0].id})}"
+                          method="post" class="d-flex flex-wrap align-items-center gap-2">
                         <select sec:authorize="hasAnyRole('ADMIN','SECRETARIA')" name="pacienteId"
-                                class="form-select form-select-sm w-auto" required>
+                                class="form-select form-select-sm w-auto" required
+                                aria-label="Paciente para o agendamento">
                             <option value="">Selecione o paciente</option>
                             <option th:each="paciente : ${pacientes}" th:value="${paciente.id}"
                                     th:text="${paciente.nome}"></option>
                         </select>
-                        <button type="submit" class="btn btn-sm btn-primary">Agendar</button>
+                        <button th:each="horario : ${grupo.horarios}" type="submit"
+                                th:formaction="@{/agendamentos/agendar/{id}(id=${horario.id})}"
+                                class="btn btn-sm btn-outline-primary rounded-pill px-3"
+                                th:text="${#temporals.format(horario.dataHora, 'HH:mm')}"
+                                th:data-medico="${grupo.medico.nome}"
+                                th:data-data="${#temporals.format(horario.dataHora, 'dd/MM/yyyy')}"
+                                th:data-horario="${#temporals.format(horario.dataHora, 'HH:mm')}"
+                                th:attr="aria-label=${'Agendar às ' + #temporals.format(horario.dataHora, 'HH:mm')}">
+                            08:00
+                        </button>
                     </form>
-                </td>
-            </tr>
-            </tbody>
-        </table>
+                    <div sec:authorize="hasRole('MEDICO')" class="d-flex flex-wrap align-items-center gap-2">
+                        <span th:each="horario : ${grupo.horarios}"
+                              class="badge rounded-pill text-bg-light border px-3 py-2"
+                              th:text="${#temporals.format(horario.dataHora, 'HH:mm')}"></span>
+                    </div>
+                </div>
+            </section>
+        </div>
     </div>
+    <script>
+        document.querySelectorAll('form[action*="/agendamentos/agendar/"]').forEach(form => {
+            form.addEventListener('submit', event => {
+                const horario = event.submitter;
+                if (!horario || !horario.dataset.horario) {
+                    return;
+                }
+
+                const paciente = form.querySelector('select[name="pacienteId"]');
+                const nomePaciente = paciente?.selectedOptions[0]?.text;
+                const paraPaciente = nomePaciente ? ` para ${nomePaciente}` : '';
+                const mensagem = `Confirma o agendamento${paraPaciente} com ${horario.dataset.medico} ` +
+                    `em ${horario.dataset.data}, às ${horario.dataset.horario}?`;
+                if (!window.confirm(mensagem)) {
+                    event.preventDefault();
+                }
+            });
+        });
+    </script>
 </main>
 </body>
 </html>

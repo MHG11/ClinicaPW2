@@ -24,8 +24,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 @Controller
@@ -51,18 +56,61 @@ public class AgendaController {
     }
 
     @GetMapping("/list")
-    public ModelAndView listar(@AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model) {
+    public ModelAndView listar(@AuthenticationPrincipal UserDetails usuarioLogado,
+                               @RequestParam(required = false) Long medicoId,
+                               @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+                               @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
+                               @RequestParam(required = false) String q,
+                               ModelMap model) {
         Usuario usuario = usuarioRepository.findByLogin(usuarioLogado.getUsername()).orElseThrow();
         List<Agenda> horarios;
         if (usuario.getPessoa() instanceof Medico medico
                 && temPerfil(usuarioLogado, "MEDICO")
                 && !temPerfil(usuarioLogado, "ADMIN", "SECRETARIA")) {
+            medicoId = medico.getId();
             horarios = agendaRepository.findByMedicoIdAndStatusOrderByDataHoraAsc(
                     medico.getId(), StatusAgenda.DISPONIVEL);
         } else {
             horarios = agendaRepository.findByStatusOrderByDataHoraAsc(StatusAgenda.DISPONIVEL);
         }
+        if (medicoId != null) {
+            Long medicoFiltro = medicoId;
+            horarios = horarios.stream()
+                    .filter(h -> h.getMedico().getId().equals(medicoFiltro))
+                    .toList();
+        }
+        if (dataInicio != null) {
+            LocalDateTime inicio = dataInicio.atStartOfDay();
+            horarios = horarios.stream().filter(h -> !h.getDataHora().isBefore(inicio)).toList();
+        }
+        if (dataFim != null) {
+            LocalDateTime fimExclusivo = dataFim.plusDays(1).atStartOfDay();
+            horarios = horarios.stream().filter(h -> h.getDataHora().isBefore(fimExclusivo)).toList();
+        }
+        String termo = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
+        if (!termo.isEmpty()) {
+            horarios = horarios.stream()
+                    .filter(h -> contem(h.getMedico().getNome(), termo)
+                            || contem(h.getMedico().getEspecialidade(), termo))
+                    .toList();
+        }
+        Map<AgendaGrupoChave, List<Agenda>> horariosAgrupados = new LinkedHashMap<>();
+        for (Agenda horario : horarios) {
+            AgendaGrupoChave chave = new AgendaGrupoChave(horario.getMedico().getId(),
+                    horario.getDataHora().toLocalDate());
+            horariosAgrupados.computeIfAbsent(chave, ignorado -> new ArrayList<>()).add(horario);
+        }
+        List<AgendaGrupo> gruposHorarios = horariosAgrupados.values().stream()
+                .map(slots -> new AgendaGrupo(slots.get(0).getMedico(),
+                        slots.get(0).getDataHora().toLocalDate(), List.copyOf(slots)))
+                .toList();
+        model.addAttribute("gruposHorarios", gruposHorarios);
         model.addAttribute("horarios", horarios);
+        model.addAttribute("medicosFiltro", medicoRepository.findAll());
+        model.addAttribute("medicoIdFiltro", medicoId);
+        model.addAttribute("dataInicio", dataInicio);
+        model.addAttribute("dataFim", dataFim);
+        model.addAttribute("q", q);
         boolean podeSelecionarPaciente = temPerfil(usuarioLogado, "ADMIN", "SECRETARIA");
         model.addAttribute("pacientes", podeSelecionarPaciente ? pacienteRepository.findAll() : List.of());
         return new ModelAndView("agenda/list", model);
@@ -134,6 +182,16 @@ public class AgendaController {
                 .anyMatch(a -> List.of(perfis).contains(a.getAuthority().replace("ROLE_", "")));
     }
 
+    private boolean contem(String valor, String termo) {
+        return valor != null && valor.toLowerCase(Locale.ROOT).contains(termo);
+    }
+
     public record DiaSemanaOpcao(String codigo, String nome) {
+    }
+
+    private record AgendaGrupoChave(Long medicoId, LocalDate data) {
+    }
+
+    public record AgendaGrupo(Medico medico, LocalDate data, List<Agenda> horarios) {
     }
 }

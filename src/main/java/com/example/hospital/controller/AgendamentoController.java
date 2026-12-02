@@ -8,6 +8,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.ModelMap;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.format.annotation.NumberFormat;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,7 +19,10 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 
 @Controller
 @RequestMapping("/agendamentos")
@@ -37,7 +41,12 @@ public class AgendamentoController {
     }
 
     @GetMapping("/list")
-    public ModelAndView listar(@AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model) {
+    public ModelAndView listar(@AuthenticationPrincipal UserDetails usuarioLogado,
+                               @RequestParam(required = false) StatusAgendamento status,
+                               @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+                               @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
+                               @RequestParam(required = false) String q,
+                               ModelMap model) {
         Usuario usuario = usuarioRepository.findByLogin(usuarioLogado.getUsername()).orElseThrow();
         boolean administrativo = temPerfil(usuarioLogado, "ADMIN", "SECRETARIA");
         List<Agendamento> agendamentos;
@@ -51,8 +60,32 @@ public class AgendamentoController {
             agendamentos = List.of();
         }
 
+        String termo = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
+        if (status != null) {
+            agendamentos = agendamentos.stream().filter(a -> a.getStatus() == status).toList();
+        }
+        if (dataInicio != null) {
+            LocalDateTime inicio = dataInicio.atStartOfDay();
+            agendamentos = agendamentos.stream()
+                    .filter(a -> !a.getAgenda().getDataHora().isBefore(inicio)).toList();
+        }
+        if (dataFim != null) {
+            LocalDateTime fimExclusivo = dataFim.plusDays(1).atStartOfDay();
+            agendamentos = agendamentos.stream()
+                    .filter(a -> a.getAgenda().getDataHora().isBefore(fimExclusivo)).toList();
+        }
+        if (!termo.isEmpty()) {
+            agendamentos = agendamentos.stream()
+                    .filter(a -> contem(a.getPaciente().getNome(), termo)
+                            || contem(a.getAgenda().getMedico().getNome(), termo))
+                    .toList();
+        }
         model.addAttribute("agendamentos", agendamentos);
         model.addAttribute("administrativo", administrativo);
+        model.addAttribute("statusFiltro", status);
+        model.addAttribute("dataInicio", dataInicio);
+        model.addAttribute("dataFim", dataFim);
+        model.addAttribute("q", q);
         return new ModelAndView("agendamentos/list", model);
     }
 
@@ -142,5 +175,9 @@ public class AgendamentoController {
     private boolean temPerfil(UserDetails usuario, String... perfis) {
         return usuario.getAuthorities().stream()
                 .anyMatch(a -> List.of(perfis).contains(a.getAuthority().replace("ROLE_", "")));
+    }
+
+    private boolean contem(String valor, String termo) {
+        return valor != null && valor.toLowerCase(Locale.ROOT).contains(termo);
     }
 }

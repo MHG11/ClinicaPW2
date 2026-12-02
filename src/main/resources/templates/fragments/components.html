@@ -11,8 +11,10 @@
 <!-- Coluna de ações (editar / excluir) das tabelas -->
 <td class="text-end text-nowrap" th:fragment="row-actions(editUrl, removeUrl)">
     <a class="btn btn-sm btn-outline-primary" th:href="${editUrl}">Editar</a>
-    <a class="btn btn-sm btn-outline-danger" th:href="${removeUrl}"
-       onclick="return confirm('Tem certeza que deseja excluir este registro?')">Excluir</a>
+    <form class="d-inline" th:action="${removeUrl}" method="post"
+          onsubmit="return confirm('Tem certeza que deseja excluir este registro?')">
+        <button type="submit" class="btn btn-sm btn-outline-danger">Excluir</button>
+    </form>
 </td>
 
 <!--Botões dos formulários-->
