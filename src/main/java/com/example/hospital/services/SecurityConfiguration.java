@@ -34,7 +34,8 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/usuario/cadastro").permitAll()
                         .requestMatchers("/usuario/dados", "/usuario/lista").hasRole("ADMIN")
                         .requestMatchers("/usuario/perfis", "/usuario/*/perfil", "/usuario/medicos-pendentes",
-                                "/usuario/medicos-pendentes/**").hasRole("ADMIN")
+                                "/usuario/medicos-pendentes/**", "/usuario/cadastros-pendentes",
+                                "/usuario/cadastros-pendentes/**").hasRole("ADMIN")
                         .anyRequest().authenticated() // demais requisições exigem usuário autenticado
                 )
                 .formLogin(form -> form

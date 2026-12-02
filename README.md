@@ -6,7 +6,7 @@ Médicos, secretaria e administradores podem cadastrar horários em **Disponibil
 
 Os formulários de cadastro de médico e paciente mantêm a opção de vincular um usuário existente ainda não associado a uma pessoa.
 
-No cadastro público, pacientes informam seus dados pessoais e credenciais; o sistema cria e vincula `Usuario` e `Paciente` com o perfil `PACIENTE`, liberando o acesso imediatamente. Quem seleciona **Sou médico** informa CRM e especialidade; a conta e o cadastro médico são criados juntos, mas ficam inativos e pendentes até um administrador aprovar ou rejeitar a solicitação em **Solicitações de médicos**.
+No cadastro público, pacientes informam seus dados pessoais e credenciais; o sistema cria e vincula `Usuario` e `Paciente` com o perfil `PACIENTE`, liberando o acesso imediatamente. Médicos informam CRM e especialidade, e secretários informam seus dados pessoais. Ambas as contas profissionais são criadas inativas e pendentes até um administrador aprovar ou rejeitar a solicitação em **Administração → Solicitações de cadastro**; a aprovação libera o acesso com o perfil correspondente.
 
 Em **Agendamentos**, a clínica pode confirmar o comparecimento. A confirmação cria a `Consulta` vinculada ao `Agendamento` e altera sua situação para `REALIZADO`. Agendar, por si só, não cria consulta. O cancelamento de um agendamento pendente altera sua situação para `CANCELADO` e libera o horário novamente.
 
