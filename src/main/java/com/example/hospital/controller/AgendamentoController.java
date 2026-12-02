@@ -9,7 +9,6 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.ModelMap;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.format.annotation.NumberFormat;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -114,28 +112,6 @@ public class AgendamentoController {
         try {
             agendaService.confirmarPresenca(id);
             attributes.addFlashAttribute("mensagem", "Presença confirmada e consulta registrada.");
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            attributes.addFlashAttribute("erro", e.getMessage());
-        }
-        return new ModelAndView("redirect:/agendamentos/list");
-    }
-
-    @PostMapping("/valor/{id}")
-    public ModelAndView atualizarValor(@PathVariable Long id,
-                                       @RequestParam @NumberFormat BigDecimal valor,
-                                       @AuthenticationPrincipal UserDetails usuarioLogado,
-                                       RedirectAttributes attributes) {
-        try {
-            Usuario usuario = usuarioRepository.findByLogin(usuarioLogado.getUsername()).orElseThrow();
-            Agendamento agendamento = agendamentoRepository.findById(id)
-                    .orElseThrow(() -> new IllegalArgumentException("Agendamento não encontrado."));
-            if (!temPerfil(usuarioLogado, "ADMIN", "SECRETARIA")
-                    && (!(usuario.getPessoa() instanceof Medico medico)
-                    || !agendamento.getAgenda().getMedico().getId().equals(medico.getId()))) {
-                throw new IllegalArgumentException("Você não tem permissão para alterar o valor deste agendamento.");
-            }
-            agendaService.atualizarValor(id, valor);
-            attributes.addFlashAttribute("mensagem", "Valor da consulta atualizado.");
         } catch (IllegalArgumentException | IllegalStateException e) {
             attributes.addFlashAttribute("erro", e.getMessage());
         }

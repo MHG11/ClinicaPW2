@@ -30,17 +30,20 @@ public class AgendaService {
     private final MedicoRepository medicoRepository;
     private final PacienteRepository pacienteRepository;
     private final ConsultaRepository consultaRepository;
+    private final ValorConsultaService valorConsultaService;
 
     public AgendaService(AgendaRepository agendaRepository,
                          AgendamentoRepository agendamentoRepository,
                          MedicoRepository medicoRepository,
                          PacienteRepository pacienteRepository,
-                         ConsultaRepository consultaRepository) {
+                         ConsultaRepository consultaRepository,
+                         ValorConsultaService valorConsultaService) {
         this.agendaRepository = agendaRepository;
         this.agendamentoRepository = agendamentoRepository;
         this.medicoRepository = medicoRepository;
         this.pacienteRepository = pacienteRepository;
         this.consultaRepository = consultaRepository;
+        this.valorConsultaService = valorConsultaService;
     }
 
     @Transactional
@@ -153,28 +156,18 @@ public class AgendaService {
         }
 
         Consulta consulta = new Consulta();
+        BigDecimal valorVigente = valorConsultaService.valorVigente(
+                agendamento.getAgenda().getMedico().getId(),
+                agendamento.getAgenda().getDataHora().toLocalDate());
         consulta.setAgendamento(agendamento);
         consulta.setPaciente(agendamento.getPaciente());
         consulta.setMedico(agendamento.getAgenda().getMedico());
         consulta.setData(agendamento.getAgenda().getDataHora());
-        consulta.setValor(agendamento.getValor() == null ? null : agendamento.getValor().doubleValue());
+        consulta.setValor(valorVigente);
+        agendamento.setValor(valorVigente);
         consultaRepository.save(consulta);
 
         agendamento.setStatus(StatusAgendamento.REALIZADO);
-    }
-
-    @Transactional
-    public void atualizarValor(Long agendamentoId, BigDecimal valor) {
-        if (valor == null || valor.signum() < 0 || valor.scale() > 2) {
-            throw new IllegalArgumentException("Informe um valor válido, com até duas casas decimais.");
-        }
-
-        Agendamento agendamento = agendamentoRepository.findByIdForUpdate(agendamentoId)
-                .orElseThrow(() -> new IllegalArgumentException("Agendamento não encontrado."));
-        if (agendamento.getStatus() != StatusAgendamento.AGENDADO) {
-            throw new IllegalStateException("O valor só pode ser alterado enquanto o agendamento estiver pendente.");
-        }
-        agendamento.setValor(valor);
     }
 
     @Transactional

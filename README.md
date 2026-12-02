@@ -10,6 +10,6 @@ No cadastro público, pacientes informam seus dados pessoais e credenciais; o si
 
 Em **Agendamentos**, a clínica pode confirmar o comparecimento. A confirmação cria a `Consulta` vinculada ao `Agendamento` e altera sua situação para `REALIZADO`. Agendar, por si só, não cria consulta. O cancelamento de um agendamento pendente altera sua situação para `CANCELADO` e libera o horário novamente.
 
-O médico responsável pode informar ou atualizar o valor de um agendamento pendente. Esse valor é copiado para a consulta quando a presença é confirmada.
+Em **Médicos → Livro de honorários**, administradores e secretaria registram tarifas por médico com data de início de vigência. Cada novo período encerra o anterior na véspera e o histórico não é sobrescrito. Ao confirmar a presença, o sistema busca a tarifa vigente na data marcada e grava uma cópia em `Consulta`; mudanças futuras não alteram consultas registradas. A confirmação é bloqueada se não houver uma tarifa vigente para aquele médico e data.
 
 O cadastro de horários impede duplicidade por médico/data/hora. A reserva bloqueia a linha da agenda durante a transação e somente aceita horários `DISPONIVEL`, evitando que duas requisições reservem o mesmo horário.

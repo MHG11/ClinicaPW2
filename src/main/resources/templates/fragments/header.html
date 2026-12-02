@@ -38,6 +38,8 @@
                         <ul class="dropdown-menu">
                             <li><a class="dropdown-item" th:href="@{/medicos/list}">Listar médicos</a></li>
                             <li><a class="dropdown-item" th:href="@{/medicos/form}" >Novo médico</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" th:href="@{/valores-consulta}">Livro de honorários</a></li>
                         </ul>
                     </li>
                     <li class="nav-item dropdown" sec:authorize="hasRole('ADMIN')">

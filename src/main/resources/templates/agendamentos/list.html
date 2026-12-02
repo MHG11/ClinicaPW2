@@ -61,16 +61,9 @@
                 <td>
                     <span th:if="${agendamento.valor != null}"
                           th:text="${'R$ ' + #numbers.formatDecimal(agendamento.valor, 1, 2)}"></span>
-                    <span th:if="${agendamento.valor == null}" class="text-muted">Não informado</span>
-                    <form th:if="${agendamento.status.name() == 'AGENDADO'}"
-                          sec:authorize="hasAnyRole('ADMIN','SECRETARIA','MEDICO')"
-                          th:action="@{/agendamentos/valor/{id}(id=${agendamento.id})}" method="post"
-                          class="d-flex flex-wrap gap-2 mt-2">
-                        <input type="number" name="valor" class="form-control form-control-sm"
-                               min="0" step="0.01" required placeholder="Valor (R$)"
-                               th:value="${agendamento.valor}">
-                        <button type="submit" class="btn btn-sm btn-outline-primary">Salvar valor</button>
-                    </form>
+                    <span th:if="${agendamento.valor == null}" class="text-muted">
+                        Registrado na confirmação pela tarifa vigente
+                    </span>
                 </td>
                 <td>
                     <span class="badge"
