@@ -47,7 +47,7 @@
             <tr th:each="c : ${consulta}">
                 <td th:text="${c.id}"></td>
                 <td th:text="${c.data}"></td>
-                <td th:text="${c.valor}"></td>
+                <td th:text="${c.valor == null ? '—' : 'R$ ' + #numbers.formatDecimal(c.valor, 1, 2)}"></td>
                 <td th:text="${#strings.isEmpty(c.observacao) ? '—' : c.observacao}"></td>
                 <td th:text="${c.paciente.nome}"></td>
                 <td th:text="${c.medico.nome}"></td>

@@ -38,6 +38,18 @@
                         <ul class="dropdown-menu">
                             <li><a class="dropdown-item" th:href="@{/medicos/list}">Listar médicos</a></li>
                             <li><a class="dropdown-item" th:href="@{/medicos/form}" >Novo médico</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" th:href="@{/valores-consulta}">Livro de honorários</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item dropdown" sec:authorize="hasRole('ADMIN')">
+                        <a class="nav-link dropdown-toggle" href="#" role="button"
+                           data-bs-toggle="dropdown" aria-expanded="false">Administração</a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" th:href="@{/usuario/lista}">Listar usuários</a></li>
+                            <li><a class="dropdown-item" th:href="@{/usuario/medicos-pendentes}">
+                                Solicitações de médicos
+                            </a></li>
                         </ul>
                     </li>
                     <li class="nav-item dropdown" sec:authorize="hasRole('ADMIN')">

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title>Livro de honorários</title>
+</head>
+<body>
+<main class="container my-4">
+    <div class="p-4 p-md-5 mb-4 rounded-3 bg-success text-white shadow-sm">
+        <div class="col-lg-9">
+            <p class="text-uppercase small fw-semibold mb-2">Gestão financeira da clínica</p>
+            <h1 class="display-6 fw-bold">Livro de honorários</h1>
+            <p class="mb-0">
+                Cada mudança abre um novo capítulo: a tarifa anterior permanece registrada,
+                e cada consulta guarda uma cópia do valor vigente no dia do atendimento.
+            </p>
+        </div>
+    </div>
+
+    <div th:if="${mensagem}" class="alert alert-success" th:text="${mensagem}"></div>
+    <div th:if="${erro}" class="alert alert-danger" th:text="${erro}"></div>
+
+    <section class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <div class="d-flex align-items-start gap-3 mb-3">
+                <span class="badge rounded-pill text-bg-success p-2">NOVA VIGÊNCIA</span>
+                <div>
+                    <h2 class="h5 mb-1">Registrar uma tarifa</h2>
+                    <p class="text-muted mb-0">O período atual será encerrado na véspera da nova data.</p>
+                </div>
+            </div>
+            <form class="row g-3 align-items-end" th:action="@{/valores-consulta}" method="post">
+                <div class="col-md-5">
+                    <label for="medicoId" class="form-label">Médico</label>
+                    <select id="medicoId" name="medicoId" class="form-select" required>
+                        <option value="">Escolha um médico</option>
+                        <option th:each="medico : ${medicos}" th:value="${medico.id}"
+                                th:text="${medico.nome + ' · ' + medico.crm}"></option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="valor" class="form-label">Honorário (R$)</label>
+                    <div class="input-group">
+                        <span class="input-group-text">R$</span>
+                        <input id="valor" name="valor" type="number" class="form-control"
+                               min="0" max="99999999.99" step="0.01" placeholder="0,00" required>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <label for="vigenteDesde" class="form-label">Válido a partir de</label>
+                    <input id="vigenteDesde" name="vigenteDesde" type="date" class="form-control"
+                           th:min="${dataMinima}" th:value="${dataMinima}" required>
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button class="btn btn-success" type="submit">Abrir vigência</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <div class="d-flex justify-content-between align-items-end mb-3">
+        <div>
+            <p class="text-uppercase small text-muted fw-semibold mb-1">Arquivo preservado</p>
+            <h2 class="h4 mb-0">Histórico por médico</h2>
+        </div>
+        <span class="badge text-bg-light border" th:text="${#lists.size(historicos) + ' médico(s) com tarifa'}"></span>
+    </div>
+
+    <div th:if="${#lists.isEmpty(historicos)}" class="alert alert-info">
+        O livro ainda está em branco. Cadastre a primeira tarifa para habilitar o registro automático nas consultas.
+    </div>
+
+    <div class="row g-3" th:unless="${#lists.isEmpty(historicos)}">
+        <div class="col-12" th:each="historico : ${historicos}">
+            <section class="card shadow-sm">
+                <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <h3 class="h6 mb-1" th:text="${historico.medico.nome}"></h3>
+                        <span class="small text-muted"
+                              th:text="${historico.medico.especialidade + ' · CRM ' + historico.medico.crm}"></span>
+                    </div>
+                    <span class="badge rounded-pill text-bg-success"
+                          th:if="${!historico.valores.isEmpty() and historico.valores[0].vigenteAte == null and !historico.valores[0].vigenteDesde.isAfter(dataMinima)}">
+                        Tarifa atual
+                    </span>
+                    <span class="badge rounded-pill text-bg-warning"
+                          th:if="${!historico.valores.isEmpty() and historico.valores[0].vigenteDesde.isAfter(dataMinima)}">
+                        Próxima vigência
+                    </span>
+                </div>
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2"
+                         th:each="registro, estado : ${historico.valores}">
+                        <div>
+                            <span class="fw-semibold"
+                                  th:text="${#temporals.format(registro.vigenteDesde, 'dd/MM/yyyy')}"></span>
+                            <span class="text-muted"> até </span>
+                            <span th:if="${registro.vigenteAte != null}"
+                                  th:text="${#temporals.format(registro.vigenteAte, 'dd/MM/yyyy')}"></span>
+                            <span th:if="${registro.vigenteAte == null and registro.vigenteDesde.isAfter(dataMinima)}"
+                                  class="text-warning-emphasis fw-semibold">inicia nesta data</span>
+                            <span th:if="${registro.vigenteAte == null and !registro.vigenteDesde.isAfter(dataMinima)}"
+                                  class="text-success fw-semibold">em vigor</span>
+                            <span class="badge text-bg-light border ms-2"
+                                  th:if="${estado.index > 0}">Registro anterior</span>
+                        </div>
+                        <span class="fs-5 fw-bold text-success"
+                              th:text="${'R$ ' + #numbers.formatDecimal(registro.valor, 1, 2)}"></span>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+</body>
+</html>

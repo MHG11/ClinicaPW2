@@ -4,8 +4,8 @@ import java.io.Serializable;
 
 import jakarta.persistence.*;
 
-import javax.xml.crypto.Data;
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "consulta")
@@ -15,7 +15,8 @@ public class Consulta implements Serializable{
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private LocalDateTime data;
-    private Double valor;
+    @Column(precision = 10, scale = 2)
+    private BigDecimal valor;
     private String observacao;
 
     @ManyToOne(optional = false)
@@ -45,11 +46,11 @@ public class Consulta implements Serializable{
         this.data = data;
     }
 
-    public Double getValor() {
+    public BigDecimal getValor() {
         return valor;
     }
 
-    public void setValor(Double valor) {
+    public void setValor(BigDecimal valor) {
         this.valor = valor;
     }
 
