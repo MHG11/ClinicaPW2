@@ -4,6 +4,7 @@ import com.example.hospital.model.Medico;
 import com.example.hospital.model.Paciente;
 import com.example.hospital.model.Perfil;
 import com.example.hospital.model.StatusCadastroMedico;
+import com.example.hospital.model.Secretaria;
 import com.example.hospital.model.Usuario;
 import com.example.hospital.repository.PerfilRepository;
 import com.example.hospital.repository.UsuarioRepository;
@@ -92,5 +93,41 @@ class CadastroUsuarioServiceTests {
         assertTrue(usuario.isAtivo());
         assertEquals(StatusCadastroMedico.APROVADO, usuario.getStatusCadastroMedico());
         assertEquals("MEDICO", usuario.getPerfis().get(0).getNome());
+    }
+
+    @Test
+    void solicitaCadastroSecretariaInativoEComPerfilPendente() {
+        when(usuarioRepository.existsByLogin("marina")).thenReturn(false);
+        when(perfilRepository.findByNome("SECRETARIA")).thenReturn(Optional.of(new Perfil("SECRETARIA")));
+        when(passwordEncoder.encode("senha123")).thenReturn("hash");
+
+        service.solicitarCadastroSecretaria("marina", "senha123", "Marina Lima", "456");
+
+        ArgumentCaptor<Usuario> captor = ArgumentCaptor.forClass(Usuario.class);
+        verify(usuarioRepository).save(captor.capture());
+        Usuario usuario = captor.getValue();
+        assertFalse(usuario.isAtivo());
+        assertEquals(StatusCadastroMedico.PENDENTE, usuario.getStatusCadastroMedico());
+        assertEquals("SECRETARIA", usuario.getPerfis().get(0).getNome());
+        Secretaria secretaria = assertInstanceOf(Secretaria.class, usuario.getPessoa());
+        assertEquals("Marina Lima", secretaria.getNome());
+        assertEquals("456", secretaria.getCpf());
+    }
+
+    @Test
+    void aprovarSolicitacaoDeSecretariaLiberaPerfilCorrespondente() {
+        Usuario usuario = new Usuario("marina", "hash");
+        usuario.setPessoa(new Secretaria());
+        usuario.setAtivo(false);
+        usuario.setStatusCadastroMedico(StatusCadastroMedico.PENDENTE);
+        when(usuarioRepository.findById(8L)).thenReturn(Optional.of(usuario));
+        when(perfilRepository.findByNome("SECRETARIA")).thenReturn(Optional.of(new Perfil("SECRETARIA")));
+
+        String perfilAprovado = service.aprovarCadastroProfissional(8L);
+
+        assertEquals("SECRETARIA", perfilAprovado);
+        assertTrue(usuario.isAtivo());
+        assertEquals(StatusCadastroMedico.APROVADO, usuario.getStatusCadastroMedico());
+        assertEquals("SECRETARIA", usuario.getPerfis().get(0).getNome());
     }
 }

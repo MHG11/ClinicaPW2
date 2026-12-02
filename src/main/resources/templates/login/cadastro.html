@@ -18,6 +18,7 @@
                 <select id="tipoCadastro" name="tipoCadastro" class="form-select" required>
                     <option value="PACIENTE" th:selected="${tipoCadastro == null or tipoCadastro == 'PACIENTE'}">Paciente</option>
                     <option value="MEDICO" th:selected="${tipoCadastro == 'MEDICO'}">Sou médico</option>
+                    <option value="SECRETARIA" th:selected="${tipoCadastro == 'SECRETARIA'}">Sou secretário(a)</option>
                 </select>
             </div>
 
@@ -55,6 +56,11 @@
                     O cadastro médico ficará pendente até a aprovação da administração.
                 </div>
             </div>
+            <div id="camposSecretaria" class="d-none">
+                <div class="alert alert-info">
+                    O cadastro da secretaria ficará pendente até a aprovação de um administrador.
+                </div>
+            </div>
 
             <hr>
             <div class="mb-3">
@@ -77,15 +83,18 @@
     const tipoCadastro = document.getElementById('tipoCadastro');
     const camposPaciente = document.getElementById('camposPaciente');
     const camposMedico = document.getElementById('camposMedico');
+    const camposSecretaria = document.getElementById('camposSecretaria');
     const telefone = document.getElementById('telefone');
     const crm = document.getElementById('crm');
     const especialidade = document.getElementById('especialidade');
 
     function atualizarCamposCadastro() {
         const cadastroMedico = tipoCadastro.value === 'MEDICO';
+        const cadastroPaciente = tipoCadastro.value === 'PACIENTE';
         camposMedico.classList.toggle('d-none', !cadastroMedico);
-        camposPaciente.classList.toggle('d-none', cadastroMedico);
-        telefone.required = !cadastroMedico;
+        camposPaciente.classList.toggle('d-none', !cadastroPaciente);
+        camposSecretaria.classList.toggle('d-none', tipoCadastro.value !== 'SECRETARIA');
+        telefone.required = cadastroPaciente;
         crm.required = cadastroMedico;
         especialidade.required = cadastroMedico;
     }
