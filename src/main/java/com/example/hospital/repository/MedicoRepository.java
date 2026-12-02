@@ -7,4 +7,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface MedicoRepository extends JpaRepository<Medico, Long> {
 
+    java.util.List<Medico> findByNomeContainingIgnoreCaseOrCrmContainingIgnoreCaseOrEspecialidadeContainingIgnoreCase(
+            String nome, String crm, String especialidade);
 }

@@ -41,9 +41,15 @@ public class MedicoController {
     }
 
     @GetMapping("/list")
-    public ModelAndView medicos(ModelMap model) {
-        model.addAttribute("medicos", repository.findAll());
+    public ModelAndView medicos(@RequestParam(required = false) String q, ModelMap model) {
+        String termo = q == null ? "" : q.trim();
+        List<Medico> medicos = termo.isEmpty()
+                ? repository.findAll()
+                : repository.findByNomeContainingIgnoreCaseOrCrmContainingIgnoreCaseOrEspecialidadeContainingIgnoreCase(
+                        termo, termo, termo);
+        model.addAttribute("medicos", medicos);
         model.addAttribute("usuarios", usuariosSemPessoa());
+        model.addAttribute("q", q);
         return new ModelAndView("medicos/list", model);
     }
 
@@ -94,7 +100,7 @@ public class MedicoController {
         return new ModelAndView("medicos/form", model);
     }
 
-    @GetMapping("/remove/{id}")
+    @PostMapping("/remove/{id}")
     public ModelAndView deletar(@PathVariable("id") Long id) {
         repository.deleteById(id);
         return new ModelAndView("redirect:/medicos/list");

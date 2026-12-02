@@ -13,6 +13,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.ModelMap;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,6 +23,9 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
+import java.util.Locale;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Controller
 @RequestMapping("consultas")
@@ -36,7 +40,11 @@ public class ConsultaController {
     }
 
     @GetMapping("/list")
-    public ModelAndView consultas(@AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model) {
+    public ModelAndView consultas(@AuthenticationPrincipal UserDetails usuarioLogado,
+                                  @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+                                  @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
+                                  @RequestParam(required = false) String q,
+                                  ModelMap model) {
         Usuario usuario = usuarioRepository.findByLogin(usuarioLogado.getUsername()).orElseThrow();
         Pessoa pessoa = usuario.getPessoa();
         List<Consulta> consultas;
@@ -55,8 +63,27 @@ public class ConsultaController {
             consultas = List.of();
         }
 
+        if (dataInicio != null) {
+            LocalDateTime inicio = dataInicio.atStartOfDay();
+            consultas = consultas.stream().filter(c -> c.getData() != null && !c.getData().isBefore(inicio)).toList();
+        }
+        if (dataFim != null) {
+            LocalDateTime fimExclusivo = dataFim.plusDays(1).atStartOfDay();
+            consultas = consultas.stream().filter(c -> c.getData() != null && c.getData().isBefore(fimExclusivo)).toList();
+        }
+        String termo = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
+        if (!termo.isEmpty()) {
+            consultas = consultas.stream()
+                    .filter(c -> contem(c.getPaciente().getNome(), termo)
+                            || contem(c.getMedico().getNome(), termo))
+                    .toList();
+        }
+
         model.addAttribute("consulta", consultas);
         model.addAttribute("medicoLogado", pessoa instanceof Medico);
+        model.addAttribute("dataInicio", dataInicio);
+        model.addAttribute("dataFim", dataFim);
+        model.addAttribute("q", q);
         return new ModelAndView("consultas/list", model);
     }
 
@@ -85,5 +112,9 @@ public class ConsultaController {
         repository.save(consulta);
         attributes.addFlashAttribute("mensagem", "Observação da consulta salva com sucesso.");
         return new ModelAndView("redirect:/consultas/list");
+    }
+
+    private boolean contem(String valor, String termo) {
+        return valor != null && valor.toLowerCase(Locale.ROOT).contains(termo);
     }
 }
