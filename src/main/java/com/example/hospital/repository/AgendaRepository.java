@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -25,4 +26,8 @@ public interface AgendaRepository extends JpaRepository<Agenda, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from Agenda a where a.id = :id")
     Optional<Agenda> findByIdForUpdate(@Param("id") Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Agenda a where a.id in :ids order by a.id")
+    List<Agenda> findAllByIdInForUpdate(@Param("ids") Collection<Long> ids);
 }

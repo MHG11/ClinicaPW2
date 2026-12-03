@@ -107,6 +107,28 @@ public class AgendamentoController {
         return new ModelAndView("redirect:/agenda/list");
     }
 
+    @PostMapping("/agendar/lote")
+    public ModelAndView agendarLote(@RequestParam(required = false) List<Long> agendaIds,
+                                    @RequestParam(required = false) Long pacienteId,
+                                    @AuthenticationPrincipal UserDetails usuarioLogado,
+                                    RedirectAttributes attributes) {
+        try {
+            Usuario usuario = usuarioRepository.findByLogin(usuarioLogado.getUsername()).orElseThrow();
+            if (usuario.getPessoa() instanceof Paciente paciente) {
+                pacienteId = paciente.getId();
+            } else if (!temPerfil(usuarioLogado, "ADMIN", "SECRETARIA") || pacienteId == null) {
+                throw new IllegalArgumentException("Selecione um paciente para realizar os agendamentos.");
+            }
+            int total = agendaService.agendarVarios(agendaIds, pacienteId);
+            attributes.addFlashAttribute("mensagem", total == 1
+                    ? "Um horário foi agendado com sucesso."
+                    : total + " horários foram agendados com sucesso.");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            attributes.addFlashAttribute("erro", e.getMessage());
+        }
+        return new ModelAndView("redirect:/agenda/list");
+    }
+
     @PostMapping("/confirmar/{id}")
     public ModelAndView confirmar(@PathVariable Long id, RedirectAttributes attributes) {
         try {

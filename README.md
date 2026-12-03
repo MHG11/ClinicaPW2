@@ -2,7 +2,7 @@
 
 ## Agenda e agendamentos
 
-Médicos, secretaria e administradores podem cadastrar horários em **Disponibilizar horário**. O formulário gera blocos automaticamente no período e nos dias selecionados, conforme a faixa de atendimento e duração da consulta (30 minutos por padrão). Os blocos partem exatamente do horário inicial informado; horários duplicados são ignorados. Na tela **Horários disponíveis**, pacientes escolhem e reservam seus próprios horários; secretaria e administração também podem registrar uma reserva para um paciente.
+Médicos, secretaria e administradores podem cadastrar horários em **Disponibilizar horário**. O formulário gera blocos automaticamente no período e nos dias selecionados, conforme a faixa de atendimento e duração da consulta (30 minutos por padrão). Os blocos partem exatamente do horário inicial informado; horários duplicados são ignorados. Na tela **Horários disponíveis**, é possível selecionar vários horários e enviá-los em uma única reserva; secretaria e administração escolhem o paciente uma vez para todo o lote. A reserva em lote é transacional e falha por inteiro se algum horário tiver sido ocupado.
 
 Os formulários de cadastro de médico e paciente mantêm a opção de vincular um usuário existente ainda não associado a uma pessoa.
 
