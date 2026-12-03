@@ -44,7 +44,56 @@
     <div th:if="${#lists.isEmpty(horarios)}" class="alert alert-info">
         Nenhum horário disponível foi encontrado com esses filtros.
     </div>
-    <div class="row g-3" th:unless="${#lists.isEmpty(horarios)}">
+    <form id="agendamentoLote" sec:authorize="hasAnyRole('ADMIN','SECRETARIA','PACIENTE')"
+          th:action="@{/agendamentos/agendar/lote}" method="post">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+            <div sec:authorize="hasAnyRole('ADMIN','SECRETARIA')">
+                <label for="pacienteId" class="form-label">Agendar os horários selecionados para</label>
+                <select id="pacienteId" name="pacienteId" class="form-select" required>
+                    <option value="">Selecione o paciente</option>
+                    <option th:each="paciente : ${pacientes}" th:value="${paciente.id}"
+                            th:text="${paciente.nome}"></option>
+                </select>
+            </div>
+            <p class="small text-muted mb-0" sec:authorize="hasRole('PACIENTE')">
+                Marque um ou mais horários; eles serão agendados para sua conta.
+            </p>
+        </div>
+        <div class="row g-3" th:unless="${#lists.isEmpty(horarios)}">
+            <div class="col-12" th:each="grupo : ${gruposHorarios}">
+                <section class="card shadow-sm">
+                    <div class="card-body">
+                        <h3 class="h6 card-title mb-3">
+                            <span th:text="${grupo.medico.nome}"></span>
+                            <span class="text-muted fw-normal"> · </span>
+                            <span th:text="${#temporals.format(grupo.data, 'EEE, dd/MM/yyyy')}"></span>
+                        </h3>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <div th:each="horario : ${grupo.horarios}">
+                                <input class="btn-check horario-selecionavel" type="checkbox" name="agendaIds"
+                                       th:id="${'horario-' + horario.id}" th:value="${horario.id}"
+                                       th:data-medico="${grupo.medico.nome}"
+                                       th:data-data="${#temporals.format(horario.dataHora, 'dd/MM/yyyy')}"
+                                       th:data-horario="${#temporals.format(horario.dataHora, 'HH:mm')}">
+                                <label class="btn btn-sm btn-outline-primary rounded-pill px-3"
+                                       th:for="${'horario-' + horario.id}"
+                                       th:text="${#temporals.format(horario.dataHora, 'HH:mm')}"></label>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-3 mt-4" th:unless="${#lists.isEmpty(horarios)}">
+            <button id="confirmarAgendamentoLote" type="submit" class="btn btn-primary" disabled>
+                Agendar horários selecionados
+            </button>
+            <span id="resumoSelecao" class="small text-muted" aria-live="polite">
+                Selecione os horários desejados.
+            </span>
+        </div>
+    </form>
+    <div sec:authorize="hasRole('MEDICO')" class="row g-3" th:unless="${#lists.isEmpty(horarios)}">
         <div class="col-12" th:each="grupo : ${gruposHorarios}">
             <section class="card shadow-sm">
                 <div class="card-body">
@@ -53,28 +102,7 @@
                         <span class="text-muted fw-normal"> · </span>
                         <span th:text="${#temporals.format(grupo.data, 'EEE, dd/MM/yyyy')}"></span>
                     </h3>
-                    <form sec:authorize="hasAnyRole('ADMIN','SECRETARIA','PACIENTE')"
-                          th:action="@{/agendamentos/agendar/{id}(id=${grupo.horarios[0].id})}"
-                          method="post" class="d-flex flex-wrap align-items-center gap-2">
-                        <select sec:authorize="hasAnyRole('ADMIN','SECRETARIA')" name="pacienteId"
-                                class="form-select form-select-sm w-auto" required
-                                aria-label="Paciente para o agendamento">
-                            <option value="">Selecione o paciente</option>
-                            <option th:each="paciente : ${pacientes}" th:value="${paciente.id}"
-                                    th:text="${paciente.nome}"></option>
-                        </select>
-                        <button th:each="horario : ${grupo.horarios}" type="submit"
-                                th:formaction="@{/agendamentos/agendar/{id}(id=${horario.id})}"
-                                class="btn btn-sm btn-outline-primary rounded-pill px-3"
-                                th:text="${#temporals.format(horario.dataHora, 'HH:mm')}"
-                                th:data-medico="${grupo.medico.nome}"
-                                th:data-data="${#temporals.format(horario.dataHora, 'dd/MM/yyyy')}"
-                                th:data-horario="${#temporals.format(horario.dataHora, 'HH:mm')}"
-                                th:attr="aria-label=${'Agendar às ' + #temporals.format(horario.dataHora, 'HH:mm')}">
-                            08:00
-                        </button>
-                    </form>
-                    <div sec:authorize="hasRole('MEDICO')" class="d-flex flex-wrap align-items-center gap-2">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
                         <span th:each="horario : ${grupo.horarios}"
                               class="badge rounded-pill text-bg-light border px-3 py-2"
                               th:text="${#temporals.format(horario.dataHora, 'HH:mm')}"></span>
@@ -84,23 +112,43 @@
         </div>
     </div>
     <script>
-        document.querySelectorAll('form[action*="/agendamentos/agendar/"]').forEach(form => {
-            form.addEventListener('submit', event => {
-                const horario = event.submitter;
-                if (!horario || !horario.dataset.horario) {
+        const formularioLote = document.getElementById('agendamentoLote');
+        if (formularioLote) {
+            const horarios = Array.from(formularioLote.querySelectorAll('.horario-selecionavel'));
+            const botaoAgendar = document.getElementById('confirmarAgendamentoLote');
+            const resumoSelecao = document.getElementById('resumoSelecao');
+            const paciente = formularioLote.querySelector('select[name="pacienteId"]');
+
+            function atualizarSelecao() {
+                const selecionados = horarios.filter(horario => horario.checked);
+                botaoAgendar.disabled = selecionados.length === 0 || (paciente && !paciente.value);
+                resumoSelecao.textContent = selecionados.length === 0
+                    ? 'Selecione os horários desejados.'
+                    : `${selecionados.length} horário(s) selecionado(s).`;
+            }
+
+            horarios.forEach(horario => horario.addEventListener('change', atualizarSelecao));
+            if (paciente) paciente.addEventListener('change', atualizarSelecao);
+            atualizarSelecao();
+
+            formularioLote.addEventListener('submit', event => {
+                const selecionados = horarios.filter(horario => horario.checked);
+                if (selecionados.length === 0 || (paciente && !paciente.value)) {
+                    event.preventDefault();
+                    atualizarSelecao();
                     return;
                 }
 
-                const paciente = form.querySelector('select[name="pacienteId"]');
                 const nomePaciente = paciente?.selectedOptions[0]?.text;
                 const paraPaciente = nomePaciente ? ` para ${nomePaciente}` : '';
-                const mensagem = `Confirma o agendamento${paraPaciente} com ${horario.dataset.medico} ` +
-                    `em ${horario.dataset.data}, às ${horario.dataset.horario}?`;
-                if (!window.confirm(mensagem)) {
+                const detalhes = selecionados
+                    .map(horario => `${horario.dataset.medico}, ${horario.dataset.data} às ${horario.dataset.horario}`)
+                    .join('\n');
+                if (!window.confirm(`Confirma ${selecionados.length} agendamento(s)${paraPaciente}?\n\n${detalhes}`)) {
                     event.preventDefault();
                 }
             });
-        });
+        }
     </script>
 </main>
 </body>

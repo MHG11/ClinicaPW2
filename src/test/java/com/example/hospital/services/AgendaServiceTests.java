@@ -25,11 +25,12 @@ import java.util.Set;
 import java.util.stream.StreamSupport;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -110,5 +111,57 @@ class AgendaServiceTests {
         assertEquals(new BigDecimal("180.75"), consulta.getValue().getValor());
         assertEquals(new BigDecimal("180.75"), agendamento.getValor());
         assertEquals(StatusAgendamento.REALIZADO, agendamento.getStatus());
+    }
+
+    @Test
+    void agendaVariosHorariosEmUmaOperacaoParaMesmoPaciente() {
+        AgendaRepository agendaRepository = mock(AgendaRepository.class);
+        AgendamentoRepository agendamentoRepository = mock(AgendamentoRepository.class);
+        PacienteRepository pacienteRepository = mock(PacienteRepository.class);
+        Paciente paciente = new Paciente();
+        Agenda primeiro = new Agenda();
+        Agenda segundo = new Agenda();
+        primeiro.setStatus(StatusAgenda.DISPONIVEL);
+        segundo.setStatus(StatusAgenda.DISPONIVEL);
+
+        when(agendaRepository.findAllByIdInForUpdate(List.of(12L, 15L)))
+                .thenReturn(List.of(primeiro, segundo));
+        when(pacienteRepository.findById(3L)).thenReturn(Optional.of(paciente));
+        AgendaService service = new AgendaService(agendaRepository, agendamentoRepository,
+                mock(MedicoRepository.class), pacienteRepository, mock(ConsultaRepository.class),
+                mock(ValorConsultaService.class));
+
+        int agendados = service.agendarVarios(List.of(15L, 12L, 12L), 3L);
+
+        assertEquals(2, agendados);
+        assertEquals(StatusAgenda.AGENDADO, primeiro.getStatus());
+        assertEquals(StatusAgenda.AGENDADO, segundo.getStatus());
+        verify(agendamentoRepository).saveAll(argThat(agendamentos -> {
+            List<Agendamento> criados = StreamSupport.stream(agendamentos.spliterator(), false).toList();
+            assertEquals(2, criados.size());
+            assertEquals(List.of(paciente, paciente),
+                    criados.stream().map(Agendamento::getPaciente).toList());
+            return true;
+        }));
+    }
+
+    @Test
+    void loteNaoReservaNenhumHorarioSeUmJaEstiverOcupado() {
+        AgendaRepository agendaRepository = mock(AgendaRepository.class);
+        AgendamentoRepository agendamentoRepository = mock(AgendamentoRepository.class);
+        Agenda disponivel = new Agenda();
+        Agenda ocupado = new Agenda();
+        disponivel.setStatus(StatusAgenda.DISPONIVEL);
+        ocupado.setStatus(StatusAgenda.AGENDADO);
+        when(agendaRepository.findAllByIdInForUpdate(List.of(12L, 15L)))
+                .thenReturn(List.of(disponivel, ocupado));
+        AgendaService service = new AgendaService(agendaRepository, agendamentoRepository,
+                mock(MedicoRepository.class), mock(PacienteRepository.class), mock(ConsultaRepository.class),
+                mock(ValorConsultaService.class));
+
+        assertThrows(IllegalStateException.class, () -> service.agendarVarios(List.of(12L, 15L), 3L));
+
+        assertEquals(StatusAgenda.DISPONIVEL, disponivel.getStatus());
+        verify(agendamentoRepository, never()).saveAll(any());
     }
 }

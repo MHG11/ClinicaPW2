@@ -16,6 +16,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -127,21 +128,42 @@ public class AgendaService {
 
     @Transactional
     public void agendar(Long agendaId, Long pacienteId) {
-        Agenda agenda = agendaRepository.findByIdForUpdate(agendaId)
-                .orElseThrow(() -> new IllegalArgumentException("Horário não encontrado."));
-        if (agenda.getStatus() != StatusAgenda.DISPONIVEL) {
-            throw new IllegalStateException("Este horário não está mais disponível.");
+        agendarVarios(List.of(agendaId), pacienteId);
+    }
+
+    @Transactional
+    public int agendarVarios(List<Long> agendaIds, Long pacienteId) {
+        if (agendaIds == null || agendaIds.isEmpty()) {
+            throw new IllegalArgumentException("Selecione pelo menos um horário.");
+        }
+        Set<Long> idsUnicos = new LinkedHashSet<>(agendaIds);
+        if (idsUnicos.contains(null)) {
+            throw new IllegalArgumentException("A seleção contém um horário inválido.");
+        }
+
+        List<Long> idsOrdenados = idsUnicos.stream().sorted().toList();
+        List<Agenda> horarios = agendaRepository.findAllByIdInForUpdate(idsOrdenados);
+        if (horarios.size() != idsUnicos.size()) {
+            throw new IllegalArgumentException("Um ou mais horários selecionados não foram encontrados.");
+        }
+        if (horarios.stream().anyMatch(horario -> horario.getStatus() != StatusAgenda.DISPONIVEL)) {
+            throw new IllegalStateException(
+                    "Um ou mais horários foram reservados enquanto você escolhia. Nenhum horário foi agendado.");
         }
 
         Paciente paciente = pacienteRepository.findById(pacienteId)
                 .orElseThrow(() -> new IllegalArgumentException("Paciente não encontrado."));
-        Agendamento agendamento = new Agendamento();
-        agendamento.setAgenda(agenda);
-        agendamento.setPaciente(paciente);
-        agendamento.setStatus(StatusAgendamento.AGENDADO);
-        agendamentoRepository.save(agendamento);
-
-        agenda.setStatus(StatusAgenda.AGENDADO);
+        List<Agendamento> novosAgendamentos = new ArrayList<>();
+        for (Agenda horario : horarios) {
+            Agendamento agendamento = new Agendamento();
+            agendamento.setAgenda(horario);
+            agendamento.setPaciente(paciente);
+            agendamento.setStatus(StatusAgendamento.AGENDADO);
+            novosAgendamentos.add(agendamento);
+            horario.setStatus(StatusAgenda.AGENDADO);
+        }
+        agendamentoRepository.saveAll(novosAgendamentos);
+        return novosAgendamentos.size();
     }
 
     @Transactional

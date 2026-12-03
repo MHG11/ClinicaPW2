@@ -44,6 +44,7 @@
                                th:text="${dia.nome}"></label>
                     </div>
                 </div>
+                <div class="form-text">Dias que não ocorrem no período escolhido serão desabilitados.</div>
             </fieldset>
             <div class="col-md-4">
                 <label for="horaInicio" class="form-label">Início do atendimento</label>
@@ -65,10 +66,114 @@
             </div>
         </div>
         <div class="mt-4">
-            <button type="submit" class="btn btn-success">Gerar horários</button>
+            <button id="gerarHorarios" type="submit" class="btn btn-success" disabled>Gerar horários</button>
+            <span id="resumoHorarios" class="form-text ms-2" aria-live="polite">
+                Selecione o período e a faixa de atendimento para calcular os horários.
+            </span>
         </div>
         <a th:href="@{/agenda/list}" class="btn btn-outline-secondary">Voltar</a>
     </form>
+    <script>
+        (() => {
+            const form = document.querySelector('form[action$="/agenda/cadastrar"]');
+            const inicio = document.getElementById('dataInicio');
+            const fim = document.getElementById('dataFim');
+            const horaInicio = document.getElementById('horaInicio');
+            const horaFim = document.getElementById('horaFim');
+            const duracao = document.getElementById('duracaoMinutos');
+            const medico = document.getElementById('medicoId');
+            const botaoGerar = document.getElementById('gerarHorarios');
+            const resumo = document.getElementById('resumoHorarios');
+            const dias = Array.from(form.querySelectorAll('input[name="diasSemana"]'));
+            const diaPorCodigo = {
+                SUNDAY: 0,
+                MONDAY: 1,
+                TUESDAY: 2,
+                WEDNESDAY: 3,
+                THURSDAY: 4,
+                FRIDAY: 5,
+                SATURDAY: 6
+            };
+
+            function dataUtc(valor) {
+                if (!valor) return null;
+                const [ano, mes, dia] = valor.split('-').map(Number);
+                return Date.UTC(ano, mes - 1, dia);
+            }
+
+            function atualizarValidacao() {
+                const primeiroDia = dataUtc(inicio.value);
+                const ultimoDia = dataUtc(fim.value);
+                const temPeriodoValido = primeiroDia !== null && ultimoDia !== null
+                    && primeiroDia <= ultimoDia;
+                const diasNoPeriodo = new Set();
+
+                if (temPeriodoValido) {
+                    for (let data = primeiroDia; data <= ultimoDia; data += 86400000) {
+                        diasNoPeriodo.add(new Date(data).getUTCDay());
+                    }
+                    dias.forEach(checkbox => {
+                        const existeNoPeriodo = diasNoPeriodo.has(diaPorCodigo[checkbox.value]);
+                        checkbox.disabled = !existeNoPeriodo;
+                        if (!existeNoPeriodo) checkbox.checked = false;
+                    });
+                } else {
+                    dias.forEach(checkbox => checkbox.disabled = false);
+                }
+
+                const selecionados = dias.filter(checkbox => checkbox.checked);
+                const inicioMinutos = horaInicio.value
+                    ? horaInicio.value.split(':').map(Number).reduce((h, m) => h * 60 + m)
+                    : null;
+                const fimMinutos = horaFim.value
+                    ? horaFim.value.split(':').map(Number).reduce((h, m) => h * 60 + m)
+                    : null;
+                const minutosPorConsulta = Number(duracao.value);
+                const consultasPorDia = inicioMinutos !== null && fimMinutos !== null
+                    && fimMinutos > inicioMinutos
+                    ? Math.floor((fimMinutos - inicioMinutos) / minutosPorConsulta)
+                    : 0;
+                let diasComAtendimento = 0;
+
+                if (temPeriodoValido && consultasPorDia > 0) {
+                    for (let data = primeiroDia; data <= ultimoDia; data += 86400000) {
+                        const diaSemana = new Date(data).getUTCDay();
+                        if (selecionados.some(checkbox => diaPorCodigo[checkbox.value] === diaSemana)) {
+                            diasComAtendimento++;
+                        }
+                    }
+                }
+
+                const total = diasComAtendimento * consultasPorDia;
+                const medicoSelecionado = medico.value !== '';
+                botaoGerar.disabled = total === 0 || !medicoSelecionado;
+
+                if (total > 0) {
+                    resumo.textContent = medicoSelecionado
+                        ? `${total} horário(s) serão gerados.`
+                        : `Selecione um médico; ${total} horário(s) estão prontos para gerar.`;
+                } else if (temPeriodoValido && selecionados.length === 0) {
+                    resumo.textContent = 'Selecione um dia da semana que ocorra no período.';
+                } else if (inicioMinutos !== null && fimMinutos !== null && consultasPorDia === 0) {
+                    resumo.textContent = 'A faixa de atendimento não comporta uma consulta completa.';
+                } else {
+                    resumo.textContent = 'Selecione o período e a faixa de atendimento para calcular os horários.';
+                }
+            }
+
+            inicio.addEventListener('change', () => {
+                fim.min = inicio.value || fim.min;
+                if (fim.value && inicio.value && fim.value < inicio.value) {
+                    fim.value = inicio.value;
+                }
+                atualizarValidacao();
+            });
+            [fim, horaInicio, horaFim, duracao, medico, ...dias].forEach(campo => {
+                campo.addEventListener('change', atualizarValidacao);
+            });
+            atualizarValidacao();
+        })();
+    </script>
 </main>
 </body>
 </html>
